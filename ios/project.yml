@@ -1,0 +1,153 @@
+name: ResumeAI
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+
+targets:
+  ResumeAI:
+    type: application
+    platform: iOS
+    sources:
+      - path: ResumeAI
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.resumeai
+        PRODUCT_NAME: ResumeAI
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        ENABLE_USER_SCRIPT_SANDBOXING: "YES"
+        CODE_SIGN_STYLE: Automatic
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    entitlements:
+      path: ResumeAI/Resources/ResumeAI.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.example.resumeai
+    dependencies:
+      - target: ShareExtension
+        embed: true
+        codeSign: true
+    info:
+      path: ResumeAI/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: 简历引擎
+        CFBundleDevelopmentRegion: zh-Hans
+        CFBundleLocalizations:
+          - zh-Hans
+          - en
+        CFBundleShortVersionString: "0.1.0"
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        # ⚠️ 开发包专用：允许 http 访问局域网内的后端。
+        # 上架前必须改回只能走 https（App Store 审核会问）
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+          NSAllowsLocalNetworking: true
+        # ⚠️ iOS 14 起，App 访问局域网（含 .local 和 192.168.x.x）必须声明这个权限。
+        # 没声明的话系统会**静默拦截**，表现就是请求一直挂着一动不动 ——
+        # 而 Safari 有自己的权限体系不受影响，所以「Safari 能打开但 App 连不上」。
+        NSLocalNetworkUsageDescription: 「简历引擎」需要连接你 Mac 上的本地服务来处理文档与生成简历。所有数据只在你自己的局域网内传输。
+        NSBonjourServices:
+          - _http._tcp
+        ITSAppUsesNonExemptEncryption: false
+        # 让本 App 的 Documents 目录在系统「文件」App 里可见可写。
+        # 好处：用户可以直接把素材拖进来；也方便测试选择器能否选到文件。
+        # 选头像要读相册。⚠️ 这条**不能省** —— 缺了不是"弹框被拒"，
+        # 而是系统在请求权限时直接杀掉 App。
+        NSPhotoLibraryUsageDescription: 「简历引擎」需要读取你选中的照片，用来做简历头像。照片只保存在本机，不会上传。
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        CFBundleURLTypes:
+          - CFBundleURLName: com.example.resumeai
+            CFBundleURLSchemes:
+              - resumeai
+
+  ShareExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ShareExtension
+      - path: ResumeAI/Services/SharedInbox.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.resumeai.share
+        PRODUCT_NAME: ShareExtension
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+        CODE_SIGN_STYLE: Automatic
+    entitlements:
+      path: ShareExtension/ShareExtension.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.example.resumeai
+    info:
+      path: ShareExtension/Info.plist
+      properties:
+        CFBundleDisplayName: 存入知识库
+        CFBundleShortVersionString: "0.1.0"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsText: true
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsWebPageWithMaxCount: 1
+              NSExtensionActivationSupportsImageWithMaxCount: 20
+              NSExtensionActivationSupportsFileWithMaxCount: 20
+              NSExtensionActivationSupportsMovieWithMaxCount: 5
+
+  ResumeAIUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: ResumeAIUITests
+    dependencies:
+      - target: ResumeAI
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.resumeai.uitests
+        TEST_TARGET_NAME: ResumeAI
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+
+  # 纯逻辑单测（period 解析、A4 装填…）。
+  # 这些算法不依赖 UI 也不依赖网络，必须能在几秒内跑完 ——
+  # 之前项目只有 UI 测试，验证一次要起模拟器点半天，所以逻辑正确性一直没被覆盖。
+  ResumeAITests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: ResumeAITests
+    dependencies:
+      - target: ResumeAI
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.resumeai.tests
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/ResumeAI.app/ResumeAI"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+
+schemes:
+  ResumeAI:
+    build:
+      targets:
+        ResumeAI: all
+    test:
+      targets:
+        - ResumeAITests
+        - ResumeAIUITests
+    run:
+      config: Debug
